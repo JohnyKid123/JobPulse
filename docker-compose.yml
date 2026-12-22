@@ -1,0 +1,33 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: jobpulse
+      POSTGRES_PASSWORD: jobpulse
+      POSTGRES_DB: jobpulse
+    ports:
+      - "5432:5432"
+    volumes:
+      - jobpulse_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jobpulse -d jobpulse"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://jobpulse:jobpulse@db:5432/jobpulse
+      LEASE_SECONDS: "30"
+      POLL_INTERVAL_SECONDS: "1"
+      MAX_CONCURRENT_TASKS: "8"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  jobpulse_pg:
